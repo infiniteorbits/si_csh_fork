@@ -31,6 +31,7 @@ static int vmem_client_slash_download(struct slash *slash)
     unsigned int version = 1;
 	// unsigned int offset = 0;
 	unsigned int use_rdp = 1;
+	int continue_last_download = 0;
 
     optparse_t * parser = optparse_new("download", "<address> <length base10 or base16> <file>");
     optparse_add_help(parser);
@@ -39,6 +40,7 @@ static int vmem_client_slash_download(struct slash *slash)
     optparse_add_unsigned(parser, 'v', "version", "NUM", 0, &version, "version (default = 1)");
 	// optparse_add_unsigned(parser, 'o', "offset", "NUM", 0, &offset, "byte offset in file (default = 0)");
 	optparse_add_unsigned(parser, 'r', "use_rdp", "NUM", 0, &use_rdp, "rdp ack for each (default = 1)");
+	optparse_add_set(parser, 'y', "continue", 1, &continue_last_download, "If download was interrupted, continue from last position");
 
 	rdp_opt_add(parser);
 
@@ -114,12 +116,15 @@ static int vmem_client_slash_download(struct slash *slash)
 			return SLASH_EINVAL;
 		}
 		printf("Found status file\n");
-		printf("Type 'yes' + enter to continue from offset: %u, else from beginning\n", offset);
-		char * c = slash_readline(slash);
+		// printf("Type 'yes' + enter to continue from offset: %u, else from beginning\n", offset);
+		// char * c = slash_readline(slash);
 
-		if (strcmp(c, "yes") != 0) {
+		// if (strcmp(c, "yes") != 0) {
+		if (continue_last_download == 1) {
+			printf("Command executed with '-y' argument, continuing from last known offset: %u\n", offset);
 			fd = fopen(file, "w+");
 		} else {
+			printf("Command executed without '-y' argument, downloading from the beginning\n");
 			fd = fopen(file, "a");
 		}
 		fclose(fd_status);
